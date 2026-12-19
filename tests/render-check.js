@@ -1,8 +1,8 @@
-// The Dawn Bakery v0.3.0 — headless render check: menu over the
+// The Dawn Bakery v0.4.0 — headless render check: menu over the
 // live bakery, solver-line playthroughs of every order via real
 // keyboard input, named denial, undo, size sweep, no console errors.
 import { launchGame, makeChecker } from './browser-harness.js';
-import { LEVELS, solve } from '../physics.js';
+import { LEVELS, solveBound } from '../physics.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,7 +18,7 @@ async function waitIdle() {
 
 try {
   await game.goto();
-  check('hook reports v0.3.0', await page.evaluate(() => window.__bakery.version) === '0.3.0');
+  check('hook reports v0.4.0', await page.evaluate(() => window.__bakery.version) === '0.4.0');
   check('menu shows title', (await page.textContent('#menu-board h1')).includes('Dawn'));
   check('menu cards for 12 orders', await page.locator('#menu-cards .card').count() === 12);
   check('menu district headings x3', await page.locator('#menu-cards .district-head').count() === 3);
@@ -58,18 +58,73 @@ try {
       check('denial costs no flip', await page.evaluate(() => window.__bakery.flips) === 0);
       await game.shot(path.join(SHOTS, 'gameplay-1280x720.png'));
     }
-    const { path: flips } = solve(LEVELS[i].stack, LEVELS[i].target);
+    const { path: flips } = solveBound(i);
     for (const flip of flips) {
       await page.keyboard.press(String(flip + 1));
       await waitIdle();
     }
-    check(`order ${i + 1} served at par ${LEVELS[i].par}`,
-      await page.evaluate(() => window.__bakery.served && window.__bakery.flips === window.__bakery.par));
+    check(`order ${i + 1} served at bound par ${LEVELS[i].par} uncracked`,
+      await page.evaluate(() => window.__bakery.served && window.__bakery.flips === window.__bakery.par
+        && window.__bakery.cracked === null));
+    if (i === 3) {
+      const sys = await page.textContent('#ticket-systems');
+      check('order 4 systems live on ticket', /Sesame glaze/.test(sys) && /Second peel/.test(sys), sys);
+    }
+    if (i === 6) {
+      check('order 7 oven schedule on hook',
+        JSON.stringify(await page.evaluate(() => window.__bakery.ovenAt)) === '[4]');
+    }
     await page.waitForTimeout(900);
     check(`order ${i + 1} served card shows`, await page.locator('#served').isVisible());
     if (i === 6 || i === 8 || i === 9) await game.shot(path.join(SHOTS, `order${i + 1}-1280x720.png`));
     if (i === LEVELS.length - 1) await game.shot(path.join(SHOTS, 'served-1280x720.png'));
   }
+
+  // crack: park the bottom loaf on order 4, flip above it 4 times
+  await game.goto('?level=4&unlock=1');
+  for (let k = 0; k < 4; k++) { await page.keyboard.press('2'); await waitIdle(); }
+  check('cracked loaf named in toast', /cracked/.test(await page.textContent('#toast')));
+  await game.shot(path.join(SHOTS, 'cracked-1280x720.png'));
+  await page.waitForFunction(() => window.__bakery.flips === 0 && window.__bakery.cracked === null,
+    null, { timeout: 8000 });
+  check('crack auto-restarts the order free', true);
+
+  // purchases: seed coins, glaze order 6 bottom loaf, peel order 7;
+  // both persist across a restart and cut the served line
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('dawn-bakery-save-v1') || '{}');
+    save.coins = 20; localStorage.setItem('dawn-bakery-save-v1', JSON.stringify(save));
+  });
+  await game.goto('?level=6&unlock=1');
+  await page.click('#btn-glaze');
+  await page.keyboard.press('1'); // glaze the bottom loaf (uid 0)
+  await page.waitForTimeout(250);
+  check('glaze bought + applied', await page.evaluate(() => window.__bakery.glazedUid) === 0);
+  check('glaze cost deducted', await page.evaluate(() => window.__bakery.coins) === 17);
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(300);
+  check('glaze persists across restart', await page.evaluate(() => window.__bakery.glazedUid) === 0);
+  await game.shot(path.join(SHOTS, 'order6-glazed-1280x720.png'));
+  for (const flip of solveBound(5, { glazedUid: 0 }).path) {
+    await page.keyboard.press(String(flip + 1)); await waitIdle();
+  }
+  check('order 6 glazed line serves at par 5',
+    await page.evaluate(() => window.__bakery.served && window.__bakery.flips === 5));
+  await game.goto('?level=7&unlock=1');
+  await page.click('#btn-peel');
+  await page.waitForTimeout(250);
+  check('second peel bought', await page.evaluate(() => window.__bakery.secondPeel));
+  // oven telegraph shot: three flips in, door opens on flip 4
+  for (const flip of solveBound(6, { secondPeel: true }).path.slice(0, 3)) {
+    await page.keyboard.press(String(flip + 1)); await waitIdle();
+  }
+  await game.shot(path.join(SHOTS, 'order7-oven-1280x720.png'));
+  for (const flip of solveBound(6, { secondPeel: true }).path.slice(3)) {
+    await page.keyboard.press(String(flip + 1)); await waitIdle();
+  }
+  check('order 7 peel line serves at 6 through oven flip',
+    await page.evaluate(() => window.__bakery.served && window.__bakery.flips === 6
+      && window.__bakery.peelUsed));
 
   // undo + restart through the keyboard
   await game.goto('?level=2&unlock=1');

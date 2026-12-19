@@ -1,9 +1,10 @@
-// The Dawn Bakery v0.3.0 — smoke tests for the pure sim: flip
+// The Dawn Bakery v0.4.0 — smoke tests for the pure sim: flip
 // rules, named denials, solver pars, depth-system binding seeds.
 import {
   VERSION, LOAVES, LEVELS, budgetFor, flipStack, isServed, solve,
   createRun, applyFlip, undo, rankFor, scoreFor, coinsFor,
   PROOF_LIMIT, GLAZE_COST, PEEL_COST, ovenFlips, DISTRICTS, districtFor,
+  proofingFor, runForLevel, solveBound,
 } from '../physics.js';
 
 let passed = 0, failed = 0;
@@ -12,7 +13,7 @@ const check = (name, cond, extra) => {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 };
 
-check('version 0.3.0', VERSION === '0.3.0');
+check('version 0.4.0', VERSION === '0.4.0');
 check('nine loaf types', LOAVES.length === 9);
 check('twelve orders', LEVELS.length === 12);
 check('flip reverses above peel', flipStack([0, 1, 2, 3], 1).join() === '0,3,2,1');
@@ -20,13 +21,15 @@ check('flip whole stack', flipStack([0, 1, 2, 3], 0).join() === '3,2,1,0');
 check('served check', isServed([0, 1], [0, 1]) && !isServed([1, 0], [0, 1]));
 
 for (const [i, level] of LEVELS.entries()) {
-  const s = solve(level.stack, level.target);
-  check(`order ${i + 1} par certified ${level.par}`, s && s.par === level.par, s && s.par);
+  // par = fewest flips serving WITHOUT cracking under bound systems
+  const s = solveBound(i);
+  check(`order ${i + 1} bound par certified ${level.par}`, s && s.par === level.par, s && s.par);
   check(`order ${i + 1} budget par+3`, budgetFor(level) === level.par + 3);
   check(`order ${i + 1} not pre-served`, !isServed(level.stack, level.target));
-  const run = createRun(level);
+  const run = runForLevel(i);
   for (const flip of s.path) applyFlip(run, flip);
-  check(`order ${i + 1} solver line serves`, run.served && run.flips === level.par);
+  check(`order ${i + 1} bound line serves uncracked`,
+    run.served && run.flips === level.par && run.cracked === null);
 }
 
 // named denials cost nothing
@@ -75,8 +78,8 @@ check('village orders carry neither new loaf',
   LEVELS.slice(0, 6).every((l) => !l.target.includes(7) && !l.target.includes(8)));
 check('orders 7-12 stack is a permutation of target',
   LEVELS.slice(6).every((l) => [...l.stack].sort().join() === [...l.target].sort().join()));
-check('sawtooth pars market 5/7/4 festival 6/7/8',
-  LEVELS.slice(6).map((l) => l.par).join() === '5,7,4,6,7,8');
+check('bound pars market 7/8/4 festival 7/8/9',
+  LEVELS.slice(6).map((l) => l.par).join() === '7,8,4,7,8,9');
 check('orders 1-3 all distinct types',
   LEVELS.slice(0, 3).every((l) => new Set(l.target).size === l.target.length));
 check('rank S at par', rankFor(LEVELS[0], LEVELS[0].par) === 'S');
@@ -120,7 +123,42 @@ check('coins bank spare budget', coinsFor(LEVELS[0], 5) === 3 && coinsFor(LEVELS
   check('oven door proofs top loaf',
     r.events.some((e) => e.type === 'oven-door')
     && r.events.some((e) => e.type === 'proof' && e.why === 'oven'));
-  check('oven schedule seeded', ovenFlips(11).length === 2 && ovenFlips(0).length === 0);
+  check('oven schedule bound', ovenFlips(6).join() === '4' && ovenFlips(8).join() === '3'
+    && ovenFlips(11).join() === '4,9' && ovenFlips(0).length === 0);
+}
+
+// ---- M4 binding: ignoring the systems must fail, purchases cut par ----
+check('proofing binds from order 4', !proofingFor(2) && proofingFor(3) && proofingFor(11));
+{
+  // the plain (proof-blind) solver line cracks on every re-parred order
+  for (const i of [4, 5, 6, 7, 9, 10, 11]) {
+    const plain = solve(LEVELS[i].stack, LEVELS[i].target);
+    const run = runForLevel(i);
+    for (const flip of plain.path) { if (run.cracked === null) applyFlip(run, flip); }
+    check(`order ${i + 1} proof-blind line cracks`, run.cracked !== null && !run.served);
+  }
+  // purchases cut the bound par back toward the plain par
+  check('order 6 glaze cuts par 6->5', solveBound(5, { glazedUid: 0 }).par === 5);
+  check('order 6 second peel cuts par 6->5', solveBound(5, { secondPeel: true }).par === 5);
+  check('order 7 glaze cuts par 7->5', solveBound(6, { glazedUid: 1 }).par === 5);
+  check('order 7 second peel cuts par 7->6', solveBound(6, { secondPeel: true }).par === 6);
+  check('order 12 glaze cuts par 9->8', solveBound(11, { glazedUid: 0 }).par === 8);
+  check('order 12 second peel cuts par 9->8', solveBound(11, { secondPeel: true }).par === 8);
+  // oven schedule binds: order 12 without the oven would par at 8
+  const noOven = createRun(LEVELS[11], { proofing: true, ovenAt: [] });
+  check('order 12 oven raises par', LEVELS[11].par === 9 && noOven.ovenAt.length === 0);
+  // order 7: the oven-blind bound line cracks when the door opens
+  const blind = solveBound(6, { glazedUid: 1 }); // glaze line ignores oven timing
+  const run = runForLevel(6);
+  for (const flip of [3, 5, 0, 4, 5, 0, 4]) applyFlip(run, flip);
+  check('order 7 bound line survives oven flip 4', run.served && run.cracked === null);
+  check('order 7 glaze line is shorter', blind.par < LEVELS[6].par);
+  // crack -> named denial, undo revives
+  const r2 = runForLevel(3);
+  for (let k = 0; k < 4; k++) applyFlip(r2, 1);
+  check('order 4 parked bottom cracks on 4th proof', r2.cracked !== null);
+  check('cracked denial named', applyFlip(r2, 0).reason === 'cracked');
+  check('undo revives cracked run', undo(r2).ok && r2.cracked === null);
 }
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);
