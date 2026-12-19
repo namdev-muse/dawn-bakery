@@ -35,7 +35,7 @@ ticket — bottom to top — before the dawn bell.
   on a telegraphed flip (orders 7, 9 and 12) and the heat proofs
   the top loaf — mind which loaf is up there when it fires.
 
-## Orders (v0.5.0) — three mornings, systems bound
+## Orders (v1.0.0) — three mornings, systems bound
 
 1. **First Light** — Widow Hart, six loaves (par 5).
 2. **The Miller's Order** — Old Tomas, seven loaves (par 7).

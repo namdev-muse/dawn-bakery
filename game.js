@@ -1,9 +1,9 @@
-// The Dawn Bakery v0.5.0 — 2D stack-flipping bakery puzzle.
+// The Dawn Bakery v1.0.0 — 2D stack-flipping bakery puzzle.
 // Vanilla Canvas 2D, no build step. Sim rules live in physics.js.
 import {
   VERSION, LOAVES, LEVELS, DISTRICTS, districtFor, budgetFor, runForLevel, applyFlip, undo,
   rankFor, scoreFor, coinsFor, proofingFor, ovenFlips, PROOF_LIMIT, GLAZE_COST, PEEL_COST,
-} from './physics.js?v=0.5.0';
+} from './physics.js?v=1.0.0';
 
 const canvas = document.getElementById('scene');
 const ctx = canvas.getContext('2d');
