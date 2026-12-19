@@ -1,9 +1,9 @@
-// The Dawn Bakery v0.1.0 — pure deterministic simulation.
+// The Dawn Bakery v0.2.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random: flip rules, named denials,
 // the exact BFS solver, and the three depth systems (proofing,
 // glaze economy, oven schedule) defined and unit-tested here,
 // sealed in the UI until they bind (M4).
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const LOAVES = [
   { id: 0, name: 'Wheat', crust: '#d9a45b', dark: '#a9762f', score: 'slash' },
@@ -32,6 +32,21 @@ export const LEVELS = [
     name: 'Seven for the Ferry', customer: 'Ferryman Jo',
     stack: [2, 3, 1, 4, 5, 0, 6], target: [0, 1, 2, 3, 4, 5, 6], par: 5,
     hint: 'A loaf already right at the bottom can stay parked — flip above it.',
+  },
+  {
+    name: 'Twins at the Counter', customer: 'The Alvarez Twins',
+    stack: [2, 0, 2, 1, 0, 3], target: [0, 0, 2, 2, 1, 3], par: 4,
+    hint: 'Two wheats, two seededs — twins are interchangeable. Either loaf fills its ticket line.',
+  },
+  {
+    name: 'The Chapel Breakfast', customer: 'Sister Anselm',
+    stack: [0, 2, 1, 4, 1, 5], target: [1, 1, 0, 4, 2, 5], par: 6,
+    hint: 'The rye twins belong together at the bottom — park one, then bring its twin down to it.',
+  },
+  {
+    name: 'A Poppy Crown', customer: 'Mrs. Bellweather',
+    stack: [5, 3, 5, 0, 3, 2], target: [3, 3, 0, 2, 5, 5], par: 5,
+    hint: 'Brioche twins below, poppy twins above — settle one pair, then flip only above it.',
   },
 ];
 

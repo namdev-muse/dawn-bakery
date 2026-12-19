@@ -30,11 +30,19 @@ ticket — bottom to top — before the dawn bell.
   oven door opens on a telegraphed flip and the heat proofs the
   top loaf).
 
-## Orders (v0.1.0)
+## Orders (v0.2.0)
 
 1. **First Light** — Widow Hart, six loaves (par 5).
 2. **The Miller's Order** — Old Tomas, seven loaves (par 7).
 3. **Seven for the Ferry** — Ferryman Jo, seven loaves (par 5).
+4. **Twins at the Counter** — the Alvarez Twins, six loaves with
+   wheat and seeded twins (par 4). Twin loaves are interchangeable:
+   either one fills its ticket line, so tell them apart by position
+   (the ticket numbers every line from the bottom), not by crust.
+5. **The Chapel Breakfast** — Sister Anselm, rye twins to park
+   together at the bottom (par 6).
+6. **A Poppy Crown** — Mrs. Bellweather, brioche twins below and
+   poppy twins above (par 5).
 
 Pars are certified by an exact BFS solver in the test suite, never
 by formula. Random-flip (0/500 seeded), always-bottom and

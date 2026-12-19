@@ -1,9 +1,9 @@
-// The Dawn Bakery v0.1.0 — 2D stack-flipping bakery puzzle.
+// The Dawn Bakery v0.2.0 — 2D stack-flipping bakery puzzle.
 // Vanilla Canvas 2D, no build step. Sim rules live in physics.js.
 import {
   VERSION, LOAVES, LEVELS, budgetFor, createRun, applyFlip, undo,
   rankFor, scoreFor, coinsFor,
-} from './physics.js?v=0.1.0';
+} from './physics.js?v=0.2.0';
 
 const canvas = document.getElementById('scene');
 const ctx = canvas.getContext('2d');
@@ -338,9 +338,16 @@ function drawScene(now) {
 
   // coin jar on the counter
   const jx = w * 0.80, jy = counterY;
-  ctx.fillStyle = 'rgba(210,225,220,.30)';
+  ctx.fillStyle = 'rgba(196,216,208,.34)';
   rr(jx - 34 * s, jy - 92 * s, 68 * s, 92 * s, 12 * s); ctx.fill();
-  ctx.strokeStyle = 'rgba(240,240,230,.55)'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(246,238,220,.75)'; ctx.lineWidth = 2.4; ctx.stroke();
+  // cork lid, glass highlight and a paper label so the empty jar
+  // still reads as a jar, not a stray box
+  ctx.fillStyle = '#b98a52';
+  rr(jx - 27 * s, jy - 104 * s, 54 * s, 15 * s, 5 * s); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,58,28,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,252,240,.5)';
+  rr(jx - 26 * s, jy - 84 * s, 9 * s, 70 * s, 4 * s); ctx.fill();
   const coinRows = Math.min(6, Math.floor(save.coins / 2));
   for (let i = 0; i < coinRows * 3; i++) {
     ctx.fillStyle = '#e8b64c';
@@ -348,6 +355,11 @@ function drawScene(now) {
     ctx.ellipse(jx + ((i % 3) - 1) * 17 * s, jy - 12 * s - Math.floor(i / 3) * 11 * s, 10 * s, 5 * s, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  // paper label on the glass, over the coins
+  ctx.fillStyle = 'rgba(247,236,210,.92)';
+  rr(jx - 23 * s, jy - 52 * s, 46 * s, 24 * s, 3 * s); ctx.fill();
+  ctx.fillStyle = '#7a5a38'; ctx.font = `italic ${Math.round(13 * s)}px Georgia, serif`;
+  ctx.textAlign = 'center'; ctx.fillText('coins', jx, jy - 36 * s);
   ctx.fillStyle = '#f3e2c2'; ctx.font = `${Math.round(14 * s)}px Georgia, serif`; ctx.textAlign = 'center';
   ctx.fillText(`🪙 ${save.coins}`, jx, jy + 24 * s);
 
@@ -454,7 +466,10 @@ function refreshHUD() {
     const sw = document.createElement('span');
     sw.className = 'swatch';
     sw.style.background = `linear-gradient(${LOAVES[type].crust}, ${LOAVES[type].dark})`;
-    li.append(sw, document.createTextNode(`${LOAVES[type].name}${idx === 0 ? ' (bottom)' : idx === level.target.length - 1 ? ' (top)' : ''}`));
+    const pos = document.createElement('span');
+    pos.className = 'pos';
+    pos.textContent = idx + 1;
+    li.append(pos, sw, document.createTextNode(`${LOAVES[type].name}${idx === 0 ? ' (bottom)' : idx === level.target.length - 1 ? ' (top)' : ''}`));
     list.append(li);
   });
 }
@@ -622,7 +637,7 @@ function togglePause() {
 }
 function toggleMute() {
   save.muted = !save.muted; persist();
-  $('btn-mute').textContent = save.muted ? '✕' : '♪';
+  $('btn-mute').textContent = save.muted ? 'Muted ✕' : 'Sound ♪';
   toast(save.muted ? 'Muted.' : 'Sound on.');
 }
 $('btn-start').addEventListener('click', () => {
@@ -673,7 +688,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // ---------- boot ----------
-$('btn-mute').textContent = save.muted ? '✕' : '♪';
+$('btn-mute').textContent = save.muted ? 'Muted ✕' : 'Sound ♪';
 const deepLevel = Number(params.get('level'));
 if (deepLevel >= 1 && deepLevel <= LEVELS.length) {
   startLevel(deepLevel - 1);
