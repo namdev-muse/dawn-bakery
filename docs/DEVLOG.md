@@ -1,5 +1,24 @@
 # The Dawn Bakery — devlog
 
+## v0.5.0 — The bakery dressed (M5, PEAK presentation)
+
+The pre-dawn bakery gets its authored surfaces: plaster-and-
+wainscot wall, a chalkboard menu chalked per district with
+hanging utensils under it, a brick oven with offset courses,
+arch stones, soot, ember bed and logs under a mantel of pots,
+sage curtains and a herb pot at the dawn window (birds and
+chimney smoke once the sky lightens), labelled shelf jars,
+tied flour sacks with a wheat emblem, wood grain and front
+panels on the counter. Served orders pin their ticket along
+the counter front with its wax-seal rank; the peel preview
+names its cut ("flip 4 loaves"); budget pips ring the par;
+coins arc into the jar on a serve and the wax seal stamps in.
+Portrait gets a real layout instead of a stretched one: string
+lights, the chalkboard and shelf rehung, floorboards, a
+braided rug and the bakery cat asleep below the counter.
+No sim changes — pars, proofing, glaze and oven schedule are
+exactly as v0.4.0 certified them.
+
 ## v0.4.0 — The systems bind (M4, depth)
 
 Proofing, the glaze economy and the oven schedule stop being
