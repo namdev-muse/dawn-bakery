@@ -1,9 +1,10 @@
-// The Dawn Bakery v0.3.0 — pure deterministic simulation.
+// The Dawn Bakery v0.4.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random: flip rules, named denials,
 // the exact BFS solver, and the three depth systems (proofing,
 // glaze economy, oven schedule) defined and unit-tested here,
-// sealed in the UI until they bind (M4).
-export const VERSION = '0.3.0';
+// bound live from order 4 (M4): pars below are the fewest flips
+// that serve WITHOUT cracking, certified by solveBound().
+export const VERSION = '0.4.0';
 
 export const LOAVES = [
   { id: 0, name: 'Wheat', crust: '#d9a45b', dark: '#a9762f', score: 'slash' },
@@ -49,7 +50,7 @@ export const LEVELS = [
   {
     name: 'Twins at the Counter', customer: 'The Alvarez Twins',
     stack: [2, 0, 2, 1, 0, 3], target: [0, 0, 2, 2, 1, 3], par: 4,
-    hint: 'Two wheats, two seededs — twins are interchangeable. Either loaf fills its ticket line.',
+    hint: 'Twins are interchangeable. Proofing starts here: the board loaf proofs every flip — pips on the crust, and a fourth proof cracks it.',
   },
   {
     name: 'The Chapel Breakfast', customer: 'Sister Anselm',
@@ -58,38 +59,38 @@ export const LEVELS = [
   },
   {
     name: 'A Poppy Crown', customer: 'Mrs. Bellweather',
-    stack: [5, 3, 5, 0, 3, 2], target: [3, 3, 0, 2, 5, 5], par: 5,
-    hint: 'Brioche twins below, poppy twins above — settle one pair, then flip only above it.',
+    stack: [5, 3, 0, 3, 5, 2], target: [3, 3, 0, 2, 5, 5], par: 6,
+    hint: 'Coins spend now: a sesame glaze (🪙3) keeps one loaf from ever cracking, a second peel (🪙4) spares one flip its proof.',
   },
   {
     name: 'The Market Stall', customer: 'Priya the Stallholder',
-    stack: [7, 0, 2, 6, 3, 5, 1], target: [0, 2, 7, 1, 3, 6, 5], par: 5,
-    hint: 'Market morning, and a new loaf: marigold, orange as the stall awnings. It sits third from the bottom.',
+    stack: [7, 0, 2, 6, 3, 5, 1], target: [0, 2, 7, 1, 3, 6, 5], par: 7,
+    hint: 'Market morning brings marigold — and the oven schedule: the door opens on flip 4 and the heat proofs the top loaf.',
   },
   {
     name: 'Marigolds for the Square', customer: 'Marta the Flower Seller',
-    stack: [2, 3, 7, 7, 1, 0, 0], target: [7, 0, 7, 0, 2, 1, 3], par: 7,
+    stack: [2, 3, 7, 7, 1, 0, 0], target: [7, 0, 7, 0, 2, 1, 3], par: 8,
     hint: 'Marigold and wheat alternate up the stack — build the alternation from the bottom.',
   },
   {
     name: 'A Quiet Stall', customer: 'The Basket Weaver',
     stack: [0, 6, 3, 2, 7, 5], target: [2, 7, 0, 5, 3, 6], par: 4,
-    hint: 'Six loaves and a slow hour before the rush. The marigold rests second from the bottom.',
+    hint: 'Six loaves and a slow hour. The oven door opens on flip 3 — mind which loaf is on top when the heat rolls out.',
   },
   {
     name: 'Festival Eve', customer: 'The Lantern Maker',
-    stack: [3, 1, 5, 8, 6, 7, 0], target: [3, 8, 0, 5, 7, 1, 6], par: 6,
-    hint: 'Festival dawn brings the anise loaf, pale mauve with a star score. The brioche is already home — park it.',
+    stack: [8, 6, 3, 5, 0, 1, 7], target: [3, 8, 0, 5, 7, 1, 6], par: 7,
+    hint: 'Festival dawn brings the anise loaf, pale mauve with a star score. It belongs second from the bottom; don’t park one loaf under the whole order.',
   },
   {
     name: 'The Bunting Order', customer: 'The Dance Troupe',
-    stack: [8, 8, 7, 0, 3, 3, 5], target: [3, 8, 3, 8, 0, 7, 5], par: 7,
+    stack: [8, 8, 7, 0, 3, 3, 5], target: [3, 8, 3, 8, 0, 7, 5], par: 8,
     hint: 'Brioche and anise alternate like bunting flags — settle the bottom pair, then flip above it.',
   },
   {
     name: 'The Festival Bell', customer: 'Mayor Corin',
-    stack: [8, 5, 7, 2, 0, 1, 3], target: [1, 7, 3, 8, 0, 5, 2], par: 8,
-    hint: 'Every loaf in the bakery on one ticket, and the bell rings at dawn. Work from the bottom up.',
+    stack: [8, 5, 7, 2, 0, 1, 3], target: [1, 7, 3, 8, 0, 5, 2], par: 9,
+    hint: 'Every loaf on one ticket, the oven door opens on flips 4 and 9, and the bell rings at dawn. Work from the bottom up.',
   },
 ];
 
@@ -135,7 +136,7 @@ export function solve(stackTypes, target) {
   return null;
 }
 
-// ---- depth systems (seeded at M1, bound at M4) ----
+// ---- depth systems (seeded at M1, bound live at M4) ----
 // Proofing: every flip proofs the loaf that lands on the board
 // (the new bottom loaf). Past PROOF_LIMIT it cracks.
 export const PROOF_LIMIT = 3;
@@ -145,7 +146,74 @@ export const PEEL_COST = 4;    // second peel: one flip proofs nothing
 // Oven schedule: on marked orders, at these flip counts the oven
 // door opens and the heat proofs the top loaf.
 export function ovenFlips(levelIndex) {
-  return { 6: [4], 8: [5], 11: [4, 9] }[levelIndex] || [];
+  return { 6: [4], 8: [3], 11: [4, 9] }[levelIndex] || [];
+}
+
+// Proofing binds from order 4; orders 1-3 teach the flip clean.
+export function proofingFor(levelIndex) { return levelIndex >= 3; }
+
+// The run the player actually plays: proofing + oven schedule
+// bound, plus any purchases (glazedUid / secondPeel).
+export function runForLevel(levelIndex, opts = {}) {
+  return createRun(LEVELS[levelIndex], {
+    proofing: proofingFor(levelIndex),
+    ovenAt: ovenFlips(levelIndex),
+    glazedUid: opts.glazedUid ?? null,
+    secondPeel: !!opts.secondPeel,
+  });
+}
+
+function cloneRun(run) {
+  return {
+    ...run,
+    stack: run.stack.slice(),
+    proof: { ...run.proof },
+    history: [],
+    budget: 999,
+  };
+}
+
+// Exact BFS for the fewest flips that serve without cracking,
+// under the bound systems (and optional purchases). Dominance
+// pruning: a state is dropped when the same stack order was
+// reached in no more flips with no loaf proofed further.
+export function solveBound(levelIndex, opts = {}) {
+  const start = runForLevel(levelIndex, opts);
+  start.budget = 999;
+  const seen = new Map();
+  const dominated = (run) => {
+    const key = run.stack.map((l) => l.uid).join(',')
+      + '|' + (run.peelUsed ? 1 : 0)
+      + '|' + (run.ovenAt.length ? run.flips : '');
+    const vec = run.stack.map((l) => run.proof[l.uid] || 0);
+    const list = seen.get(key) || [];
+    if (list.some((v) => v.flips <= run.flips
+      && v.vec.every((x, j) => x <= vec[j]))) return true;
+    seen.set(key, [
+      ...list.filter((v) => !(run.flips <= v.flips
+        && vec.every((x, j) => x <= v.vec[j]))),
+      { flips: run.flips, vec },
+    ]);
+    return false;
+  };
+  dominated(start);
+  let queue = [{ run: start, path: [] }];
+  while (queue.length) {
+    const next = [];
+    for (const { run, path } of queue) {
+      for (let f = 0; f < run.stack.length - 1; f++) {
+        const r = cloneRun(run);
+        const res = applyFlip(r, f);
+        if (!res.ok || r.cracked !== null) continue;
+        const p = [...path, f];
+        if (r.served) return { par: p.length, path: p };
+        if (!dominated(r)) next.push({ run: r, path: p });
+      }
+    }
+    queue = next;
+    if (queue.length && queue[0].path.length > 16) return null;
+  }
+  return null;
 }
 
 export function createRun(level, opts = {}) {

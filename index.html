@@ -6,7 +6,7 @@
 <title>The Dawn Bakery — a stack-flipping bakery puzzle</title>
 <meta name="description" content="The morning orders come in as tickets and the loaves come off the peel in the wrong order. Flip the stack until it matches the ticket, before the dawn bell.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -29,11 +29,7 @@
   <p class="ticket-sub">wants, bottom to top:</p>
   <ol id="ticket-list"></ol>
   <p id="ticket-hint"></p>
-  <div id="ticket-chips">
-    <span class="chip sealed" title="Sealed until later orders">Proofing ?</span>
-    <span class="chip sealed" title="Sealed until later orders">Glaze ?</span>
-    <span class="chip sealed" title="Sealed until later orders">Oven ?</span>
-  </div>
+  <div id="ticket-systems"></div>
 </aside>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -77,8 +73,8 @@
   </div>
 </section>
 
-<footer id="controls-bar" hidden>Click a loaf to flip from there · ↑↓ choose · Space flips · U undo · Backspace restart · P pause · M mute</footer>
+<footer id="controls-bar" hidden>Click a loaf to flip from there · ↑↓ choose · Space flips · U undo · G glaze · Backspace restart · P pause · M mute</footer>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>

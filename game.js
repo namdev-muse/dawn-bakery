@@ -1,9 +1,9 @@
-// The Dawn Bakery v0.3.0 — 2D stack-flipping bakery puzzle.
+// The Dawn Bakery v0.4.0 — 2D stack-flipping bakery puzzle.
 // Vanilla Canvas 2D, no build step. Sim rules live in physics.js.
 import {
-  VERSION, LOAVES, LEVELS, DISTRICTS, districtFor, budgetFor, createRun, applyFlip, undo,
-  rankFor, scoreFor, coinsFor,
-} from './physics.js?v=0.3.0';
+  VERSION, LOAVES, LEVELS, DISTRICTS, districtFor, budgetFor, runForLevel, applyFlip, undo,
+  rankFor, scoreFor, coinsFor, proofingFor, ovenFlips, PROOF_LIMIT, GLAZE_COST, PEEL_COST,
+} from './physics.js?v=0.4.0';
 
 const canvas = document.getElementById('scene');
 const ctx = canvas.getContext('2d');
@@ -12,7 +12,7 @@ const params = new URLSearchParams(location.search);
 
 // ---------- save ----------
 const SAVE_KEY = 'dawn-bakery-save-v1';
-let save = { unlocked: 1, best: {}, coins: 0, banked: [], shake: false, flash: false, volume: 70, muted: false };
+let save = { unlocked: 1, best: {}, coins: 0, banked: [], purchases: {}, shake: false, flash: false, volume: 70, muted: false };
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { /* fresh */ }
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
@@ -55,6 +55,9 @@ const sfx = {
   deny: () => tone(140, 0.16, 'square', 0.05, 110),
   serve: () => { tone(880, 0.5, 'sine', 0.14); setTimeout(() => tone(1318, 0.6, 'sine', 0.12), 130); },
   coin: () => tone(1568, 0.18, 'triangle', 0.1),
+  crack: () => { noiseBurst(0.3, 0.2, 2400); tone(320, 0.25, 'square', 0.06, 90); },
+  oven: () => { noiseBurst(0.5, 0.14, 500); tone(130, 0.4, 'triangle', 0.1, 65); },
+  glaze: () => { tone(1046, 0.2, 'sine', 0.1); setTimeout(() => tone(1568, 0.25, 'sine', 0.09), 90); },
 };
 
 // ---------- state ----------
@@ -69,6 +72,10 @@ let particles = [];
 let shake = 0;
 let toastTimer = 0;
 let servedAt = 0;
+let pendingEvents = [];         // sim events from the flip in flight
+let glazeArmed = false;         // next loaf click glazes instead of flipping
+let ovenFlashUntil = 0;         // oven door just opened (visual)
+let crackTimer = 0;
 
 function toast(msg) {
   const el = $('toast');
@@ -222,12 +229,48 @@ function drawLoaf(loaf, p, opts = {}) {
       ctx.beginPath(); ctx.ellipse(i * w * 0.27, -h * 0.30, 17 * s, 7 * s, 0, 0, Math.PI * 2); ctx.stroke();
     }
   }
+  // sesame glaze: golden sheen + sesame flecks
+  if (opts.glazed) {
+    ctx.fillStyle = 'rgba(255,196,84,.34)';
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, h * 0.34);
+    ctx.bezierCurveTo(-w / 2, -h * 0.42, -w * 0.28, -h * 0.58, 0, -h * 0.58);
+    ctx.bezierCurveTo(w * 0.28, -h * 0.58, w / 2, -h * 0.42, w / 2, h * 0.34);
+    ctx.quadraticCurveTo(0, h * 0.52, -w / 2, h * 0.34);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,244,205,.95)';
+    for (const [dx, dy] of seededDots(loaf.uid * 13 + 7, 30, w, h)) {
+      ctx.beginPath(); ctx.ellipse(dx, dy - h * 0.14, 3.4 * s, 1.9 * s, dx, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // proof fissures: at the limit the crust is one proof from cracking
+  if (opts.proof >= PROOF_LIMIT || opts.cracked) {
+    ctx.strokeStyle = 'rgba(38,20,12,.9)'; ctx.lineWidth = Math.max(1.6, h * 0.045);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.30, -h * 0.40); ctx.lineTo(-w * 0.18, -h * 0.12); ctx.lineTo(-w * 0.27, h * 0.16);
+    ctx.moveTo(w * 0.06, -h * 0.52); ctx.lineTo(w * 0.16, -h * 0.20); ctx.lineTo(w * 0.05, h * 0.10);
+    ctx.moveTo(w * 0.34, -h * 0.36); ctx.lineTo(w * 0.26, -h * 0.08); ctx.lineTo(w * 0.36, h * 0.18);
+    ctx.stroke();
+  }
   // chalk initial, so every loaf reads at a glance
   ctx.fillStyle = 'rgba(255,246,224,.92)';
   ctx.font = `bold ${Math.round(h * 0.42)}px Georgia, serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(def.name[0], -w * 0.40, h * 0.10);
   ctx.restore();
+  // proof pips on the right shoulder: filled = proofs taken
+  if (opts.proofing) {
+    ctx.save();
+    for (let i = 0; i < PROOF_LIMIT; i++) {
+      const px = x + w * 0.36 + i * h * 0.30, py = y + h * 0.30;
+      ctx.beginPath(); ctx.arc(px, py, h * 0.105, 0, Math.PI * 2);
+      if (opts.glazed) { ctx.fillStyle = '#e8b64c'; ctx.fill(); }
+      else if (i < opts.proof) {
+        ctx.fillStyle = opts.proof >= PROOF_LIMIT ? '#c14e3e' : '#e08a3c'; ctx.fill();
+      } else { ctx.strokeStyle = 'rgba(255,246,224,.75)'; ctx.lineWidth = 1.6; ctx.stroke(); }
+    }
+    ctx.restore();
+  }
   if (opts.ring) {
     ctx.save();
     ctx.strokeStyle = opts.ring; ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
@@ -319,6 +362,28 @@ function drawScene(now) {
   }
   ctx.fillStyle = '#2e1a14';
   rr(ox - 105 * s, oy + oh * 0.82, 210 * s, 16 * s, 5 * s); ctx.fill();
+  // oven schedule telegraph: the door cracks open the flip before
+  // it fires, and swings wide with a heat spill when it does
+  const ovenNext = run && screen !== 'menu' && run.ovenAt.includes(run.flips + 1) && !run.served;
+  const ovenFired = now < ovenFlashUntil;
+  if (ovenNext || ovenFired) {
+    const spill = ctx.createRadialGradient(ox, oy + oh * 0.62, 10, ox, oy + oh * 0.62, (ovenFired ? 300 : 190) * s);
+    spill.addColorStop(0, ovenFired ? 'rgba(255,170,70,.5)' : 'rgba(255,170,70,.28)');
+    spill.addColorStop(1, 'rgba(255,170,70,0)');
+    ctx.fillStyle = spill;
+    ctx.fillRect(ox - 310 * s, oy, 620 * s, oh + 60 * s);
+    ctx.save();
+    ctx.translate(ox - 100 * s, oy + oh * 0.82);
+    ctx.rotate(ovenFired ? -0.62 : -0.18);
+    ctx.fillStyle = '#3a241c';
+    rr(0, -oh * 0.48, 26 * s, oh * 0.48, 8 * s); ctx.fill();
+    ctx.strokeStyle = '#c98f4e'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#ffd98c';
+    ctx.font = `bold ${Math.round(17 * s)}px Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(ovenFired ? 'the oven door!' : 'oven opens next flip', ox, oy - 14 * s);
+  }
 
   // district props: market awning + crates, festival bunting + lanterns
   if (district === 1) {
@@ -503,7 +568,12 @@ function drawStack(now) {
     if (!p) return;
     const bob = screen === 'menu' ? Math.sin(now / 900 + i * 0.7) * 2.2 * s : 0;
     drawLoaf(loaf, { ...p, y: p.y + bob }, {
-      ring: screen === 'play' && i === selected && hover < 0 ? 'rgba(246,232,200,.75)' : null,
+      ring: screen === 'play' && i === selected && hover < 0 ? 'rgba(246,232,200,.75)'
+        : glazeArmed && screen === 'play' ? 'rgba(232,182,76,.9)' : null,
+      proofing: !!(run && run.proofing),
+      proof: run ? (run.proof[loaf.uid] || 0) : 0,
+      glazed: !!(run && run.glazedUid === loaf.uid),
+      cracked: !!(run && run.cracked === loaf.uid),
     });
   });
   // steam from the top loaf
@@ -557,6 +627,7 @@ function refreshHUD() {
   $('hud-title').textContent = `Order ${levelIndex + 1} — ${level.name} · ${DISTRICTS[districtFor(levelIndex)].name}`;
   $('hud-flips').textContent =
     `${run.flips} flip${run.flips === 1 ? '' : 's'} · par ${level.par} · budget ${run.budget}`;
+  refreshSystems();
   $('hud-coins').textContent = `🪙 ${save.coins}`;
   $('ticket-customer').textContent = level.customer;
   $('ticket-hint').textContent = level.hint;
@@ -576,6 +647,73 @@ function refreshHUD() {
     li.append(pos, sw, document.createTextNode(`${LOAVES[type].name}${idx === 0 ? ' (bottom)' : idx === level.target.length - 1 ? ' (top)' : ''}`));
     list.append(li);
   });
+}
+function refreshSystems() {
+  const box = $('ticket-systems');
+  if (!run) { box.innerHTML = ''; return; }
+  if (!proofingFor(levelIndex)) {
+    box.innerHTML = '<span class="chip sealed" title="Sealed until order 4">Proofing ?</span>'
+      + '<span class="chip sealed" title="Sealed until order 4">Glaze ?</span>'
+      + '<span class="chip sealed" title="Sealed until order 7">Oven ?</span>';
+    return;
+  }
+  const bought = save.purchases[levelIndex] || {};
+  const ovenIn = run.ovenAt.filter((f) => f > run.flips);
+  const ovenChip = run.ovenAt.length
+    ? `<span class="chip oven">${ovenIn.length ? `🔥 oven door at flip ${ovenIn[0]}` : '🔥 oven door spent'}</span>`
+    : '<span class="chip">no oven schedule</span>';
+  box.innerHTML = '<span class="chip proof">proof pips: 4th proof cracks</span>' + ovenChip
+    + `<button id="btn-glaze" class="buy${glazeArmed ? ' armed' : ''}" ${bought.glazedUid != null ? 'disabled' : ''}>`
+    + `${bought.glazedUid != null ? '✦ sesame glaze on' : glazeArmed ? 'click a loaf to glaze…' : `Sesame glaze 🪙${GLAZE_COST}`}</button>`
+    + `<button id="btn-peel" class="buy" ${bought.secondPeel ? 'disabled' : ''}>`
+    + `${bought.secondPeel ? (run.peelUsed ? 'second peel spent' : '✦ second peel ready') : `Second peel 🪙${PEEL_COST}`}</button>`;
+  const g = $('btn-glaze'), pl = $('btn-peel');
+  if (g) g.addEventListener('click', armGlaze);
+  if (pl) pl.addEventListener('click', buyPeel);
+}
+function armGlaze() {
+  ensureAudio();
+  if (!run || run.served) return;
+  const bought = save.purchases[levelIndex] || {};
+  if (bought.glazedUid != null) { toast('That order already wears its sesame glaze.'); return; }
+  if (save.coins < GLAZE_COST) {
+    sfx.deny();
+    toast(`Sesame glaze costs 🪙${GLAZE_COST} — the jar holds 🪙${save.coins}. Serve orders under budget to bank more.`);
+    return;
+  }
+  glazeArmed = !glazeArmed;
+  toast(glazeArmed ? 'Sesame glaze ready — click the loaf that must never crack.' : 'Glaze put back in the pot.');
+  refreshHUD();
+}
+function applyGlaze(index) {
+  const loaf = run.stack[index];
+  if (!loaf) return { ok: false, reason: 'no-loaf' };
+  if (save.coins < GLAZE_COST) { sfx.deny(); toast(`Not enough coins for the glaze (🪙${GLAZE_COST}).`); return { ok: false, reason: 'coins' }; }
+  save.coins -= GLAZE_COST;
+  save.purchases[levelIndex] = { ...(save.purchases[levelIndex] || {}), glazedUid: loaf.uid };
+  run.glazedUid = loaf.uid;
+  glazeArmed = false;
+  persist(); sfx.glaze(); refreshHUD();
+  toast(`${LOAVES[loaf.type].name} glazed — it will never crack, this order, restarts included.`);
+  return { ok: true };
+}
+function buyPeel() {
+  ensureAudio();
+  if (!run || run.served) return { ok: false, reason: 'busy' };
+  const bought = save.purchases[levelIndex] || {};
+  if (bought.secondPeel) { toast('The second peel is already by the bench.'); return { ok: false, reason: 'owned' }; }
+  if (!proofingFor(levelIndex)) { toast('No proofing on this order — the second peel stays hung up.'); return { ok: false, reason: 'sealed' }; }
+  if (save.coins < PEEL_COST) {
+    sfx.deny();
+    toast(`A second peel costs 🪙${PEEL_COST} — the jar holds 🪙${save.coins}.`);
+    return { ok: false, reason: 'coins' };
+  }
+  save.coins -= PEEL_COST;
+  save.purchases[levelIndex] = { ...bought, secondPeel: true };
+  run.secondPeel = true;
+  persist(); sfx.coin(); refreshHUD();
+  toast('Second peel ready — your next flip proofs nothing. It survives restarts of this order.');
+  return { ok: true };
 }
 function refreshMenu() {
   const cards = $('menu-cards');
@@ -620,8 +758,10 @@ function showScreen(name) {
 }
 function startLevel(i) {
   levelIndex = i;
-  run = createRun(LEVELS[i]);
+  const bought = save.purchases[i] || {};
+  run = runForLevel(i, { glazedUid: bought.glazedUid ?? null, secondPeel: !!bought.secondPeel });
   hover = -1; selected = 0; anim = null; particles = [];
+  pendingEvents = []; glazeArmed = false; clearTimeout(crackTimer);
   paused = false; $('paused').hidden = true;
   showScreen('play');
   refreshHUD();
@@ -632,7 +772,7 @@ const DENIALS = {
   'no-loaf': 'No loaf there to flip.',
   'already-served': 'That order is already served.',
   'over-budget': 'Out of flips — Backspace restarts the order, free.',
-  'cracked': 'A loaf cracked. Restart the order.',
+  'cracked': 'A loaf cracked — the order is starting over.',
 };
 function doFlip(index) {
   if (screen !== 'play' || paused || anim || !run) return { ok: false, reason: 'busy' };
@@ -644,6 +784,7 @@ function doFlip(index) {
     toast(DENIALS[result.reason] || 'The peel refuses.');
     return result;
   }
+  pendingEvents = result.events;
   anim = { t: 0, dur: 0.42, from, flipIndex: index };
   sfx.flip();
   selected = Math.min(selected, run.stack.length - 1);
@@ -652,6 +793,8 @@ function doFlip(index) {
 }
 function onFlipLanded() {
   sfx.land();
+  handleEvents(pendingEvents);
+  pendingEvents = [];
   if (!save.shake) shake = Math.max(shake, 0.16);
   const positions = currentPositions();
   const bottom = positions.get(run.stack[0].uid);
@@ -661,6 +804,45 @@ function onFlipLanded() {
   else if (run.flips >= run.budget) {
     toast('Out of flips — the ticket doesn’t match yet. Backspace restarts, free.');
   }
+}
+function handleEvents(events) {
+  const positions = currentPositions();
+  const burstAt = (uid, col, n = 18) => {
+    const p = positions.get(uid);
+    if (p) burst(p.x, p.y - p.h * 0.3, col, n, 120);
+  };
+  let msg = null;
+  for (const e of events) {
+    if (e.type === 'proof' && e.count >= PROOF_LIMIT) {
+      const loaf = run.stack.find((l) => l.uid === e.uid);
+      msg = `${LOAVES[loaf.type].name} is proofed to the limit — one more proof cracks it!`;
+      burstAt(e.uid, 'rgba(224,138,60,.95)');
+    } else if (e.type === 'proof' && e.why === 'oven') {
+      burstAt(e.uid, 'rgba(255,170,70,.95)', 24);
+    } else if (e.type === 'glaze-saved') {
+      const loaf = run.stack.find((l) => l.uid === e.uid);
+      msg = `The sesame glaze holds — ${LOAVES[loaf.type].name} shrugs off the proof.`;
+      burstAt(e.uid, 'rgba(232,182,76,.95)');
+    } else if (e.type === 'second-peel') {
+      msg = 'The second peel takes the weight — that flip proofed nothing.';
+    } else if (e.type === 'oven-door') {
+      ovenFlashUntil = performance.now() + 1600;
+      sfx.oven();
+      msg = `The oven door opens on flip ${e.flip} — the heat proofs the top loaf!`;
+    } else if (e.type === 'cracked') {
+      const loaf = run.stack.find((l) => l.uid === e.uid);
+      sfx.crack();
+      if (!save.shake) shake = Math.max(shake, 0.5);
+      burstAt(e.uid, 'rgba(193,78,62,.95)', 30);
+      msg = `The ${LOAVES[loaf.type].name} cracked! The order starts over — purchases stay.`;
+      const thisRun = run;
+      clearTimeout(crackTimer);
+      crackTimer = setTimeout(() => {
+        if (run === thisRun && screen === 'play' && !run.served) startLevel(levelIndex);
+      }, 1700);
+    }
+  }
+  if (msg) toast(msg);
 }
 function onServed() {
   const level = LEVELS[levelIndex];
@@ -719,7 +901,8 @@ canvas.addEventListener('pointerdown', (e) => {
   ensureAudio();
   if (screen !== 'play' || paused) return;
   const i = loafAt(e.clientX, e.clientY);
-  if (i >= 0) doFlip(i);
+  if (i >= 0 && glazeArmed) applyGlaze(i);
+  else if (i >= 0) doFlip(i);
 });
 window.addEventListener('keydown', (e) => {
   if (e.key === 'm' || e.key === 'M') { toggleMute(); return; }
@@ -727,10 +910,12 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { ensureAudio(); startLevel(Math.min(save.unlocked - 1, LEVELS.length - 1)); }
     return;
   }
+  if (e.key === 'Escape' && glazeArmed) { glazeArmed = false; refreshHUD(); return; }
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { togglePause(); return; }
   if (paused) return;
   if (e.key === 'Backspace') { e.preventDefault(); doRestart(); }
   else if (e.key === 'u' || e.key === 'U') doUndo();
+  else if (e.key === 'g' || e.key === 'G') armGlaze();
   else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
     selected = Math.min(run.stack.length - 1, selected + 1); hover = -1;
   } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
@@ -738,7 +923,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); doFlip(selected); }
   else if (/^[1-9]$/.test(e.key)) {
     const i = Number(e.key) - 1;
-    if (i < run.stack.length) { selected = i; doFlip(i); }
+    if (i < run.stack.length) { selected = i; if (glazeArmed) applyGlaze(i); else doFlip(i); }
   }
 });
 function togglePause() {
@@ -820,6 +1005,14 @@ window.__bakery = {
   get district() { return districtFor(levelIndex); },
   get budget() { return run ? run.budget : budgetFor(LEVELS[levelIndex]); },
   get coins() { return save.coins; },
+  get proof() { return run ? { ...run.proof } : {}; },
+  get cracked() { return run ? run.cracked : null; },
+  get glazedUid() { return run ? run.glazedUid : null; },
+  get secondPeel() { return run ? run.secondPeel : false; },
+  get peelUsed() { return run ? run.peelUsed : false; },
+  get ovenAt() { return run ? run.ovenAt.slice() : []; },
+  buyGlazeAt: (i) => { glazeArmed = true; return applyGlaze(i); },
+  buyPeel,
   get animating() { return !!anim; },
   startLevel,
   flip: (i) => doFlip(i),
