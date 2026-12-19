@@ -1,5 +1,20 @@
 # The Dawn Bakery — devlog
 
+## v0.3.0 — Three mornings (M3, twelve orders)
+
+The order book grows to twelve across three mornings. Village Dawn
+(orders 1–6) is joined by Market Morning (7–9) and Festival Dawn
+(10–12), each shifting the scene: a striped stall awning and
+crates of marigolds for market, bunting garlands and paper
+lanterns for the festival, and the window lightening district by
+district. Two new loaves join the ticket — marigold (orange, petal
+scoring) for market, anise (pale mauve, star score) for the
+festival — and the menu chalkboard now heads each morning's
+tickets, all twelve cards fitting the board at 1280×720. Pars
+sawtooth 5/7/4 then climb 6/7/8 to the Festival Bell; every par is
+solver-certified and the random-flip bot still serves 0/500 on all
+twelve orders.
+
 ## v0.2.0 — Twins at the counter (M2, six orders)
 
 Orders 4–6 bring duplicate loaf types: wheat and seeded twins for
