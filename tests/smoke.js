@@ -1,4 +1,4 @@
-// The Dawn Bakery v0.4.0 — smoke tests for the pure sim: flip
+// The Dawn Bakery v0.5.0 — smoke tests for the pure sim: flip
 // rules, named denials, solver pars, depth-system binding seeds.
 import {
   VERSION, LOAVES, LEVELS, budgetFor, flipStack, isServed, solve,
@@ -13,7 +13,7 @@ const check = (name, cond, extra) => {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 };
 
-check('version 0.4.0', VERSION === '0.4.0');
+check('version 0.5.0', VERSION === '0.5.0');
 check('nine loaf types', LOAVES.length === 9);
 check('twelve orders', LEVELS.length === 12);
 check('flip reverses above peel', flipStack([0, 1, 2, 3], 1).join() === '0,3,2,1');

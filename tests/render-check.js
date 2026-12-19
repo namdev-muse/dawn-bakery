@@ -1,4 +1,4 @@
-// The Dawn Bakery v0.4.0 — headless render check: menu over the
+// The Dawn Bakery v0.5.0 — headless render check: menu over the
 // live bakery, solver-line playthroughs of every order via real
 // keyboard input, named denial, undo, size sweep, no console errors.
 import { launchGame, makeChecker } from './browser-harness.js';
@@ -18,7 +18,7 @@ async function waitIdle() {
 
 try {
   await game.goto();
-  check('hook reports v0.4.0', await page.evaluate(() => window.__bakery.version) === '0.4.0');
+  check('hook reports v0.5.0', await page.evaluate(() => window.__bakery.version) === '0.5.0');
   check('menu shows title', (await page.textContent('#menu-board h1')).includes('Dawn'));
   check('menu cards for 12 orders', await page.locator('#menu-cards .card').count() === 12);
   check('menu district headings x3', await page.locator('#menu-cards .district-head').count() === 3);
@@ -50,6 +50,9 @@ try {
       await game.shot(path.join(SHOTS, `order${i + 1}-active-1280x720.png`));
     }
     if (i === 0) {
+      check('budget pips match budget', await page.locator('#hud-pips .pip').count()
+        === await page.evaluate(() => window.__bakery.budget));
+      check('par pip ringed', await page.locator('#hud-pips .pip.par').count() === 1);
       // named denial: flipping the top loaf alone
       await page.evaluate(() => window.__bakery.flip(window.__bakery.stack.length - 1));
       await page.waitForTimeout(250);
@@ -147,6 +150,14 @@ try {
     await game.goto('?level=3&unlock=1');
     await page.waitForTimeout(600);
     check(`renders at ${w}x${h}`, await page.evaluate(() => window.__bakery.screen) === 'play');
+    if (h > w) {
+      const overlap = await page.evaluate(() => {
+        const a = document.getElementById('ticket').getBoundingClientRect();
+        const b = document.getElementById('hud').getBoundingClientRect();
+        return a.top < b.bottom && a.bottom > b.top && a.left < b.right && a.right > b.left;
+      });
+      check('portrait ticket clears the HUD', !overlap);
+    }
     await game.shot(path.join(SHOTS, name));
   }
   await page.setViewportSize({ width: 1280, height: 720 });
