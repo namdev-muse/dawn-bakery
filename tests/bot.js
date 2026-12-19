@@ -1,4 +1,4 @@
-// The Dawn Bakery v0.2.0 — bot gates: random-flip (0/500 seeded
+// The Dawn Bakery v0.3.0 — bot gates: random-flip (0/500 seeded
 // per order), no-input, always-top and always-bottom bots must
 // fail every order; the solver line serves at par.
 import { LEVELS, createRun, applyFlip, solve, mulberry32 } from '../physics.js';

@@ -1,4 +1,4 @@
-// The Dawn Bakery v0.2.0 — headless render check: menu over the
+// The Dawn Bakery v0.3.0 — headless render check: menu over the
 // live bakery, solver-line playthroughs of every order via real
 // keyboard input, named denial, undo, size sweep, no console errors.
 import { launchGame, makeChecker } from './browser-harness.js';
@@ -18,9 +18,21 @@ async function waitIdle() {
 
 try {
   await game.goto();
-  check('hook reports v0.2.0', await page.evaluate(() => window.__bakery.version) === '0.2.0');
+  check('hook reports v0.3.0', await page.evaluate(() => window.__bakery.version) === '0.3.0');
   check('menu shows title', (await page.textContent('#menu-board h1')).includes('Dawn'));
-  check('menu cards for 6 orders', await page.locator('#menu-cards .card').count() === 6);
+  check('menu cards for 12 orders', await page.locator('#menu-cards .card').count() === 12);
+  check('menu district headings x3', await page.locator('#menu-cards .district-head').count() === 3);
+  const fit = await page.evaluate(() => {
+    const board = document.getElementById('menu-board');
+    const r = board.getBoundingClientRect();
+    const cards = [...document.querySelectorAll('#menu-cards .card')];
+    return {
+      noScroll: board.scrollHeight <= board.clientHeight + 1,
+      inView: r.top >= 0 && r.bottom <= window.innerHeight,
+      lastCardIn: cards[11].getBoundingClientRect().bottom <= window.innerHeight,
+    };
+  });
+  check('12 cards + headings fit 1280x720', fit.noScroll && fit.inView && fit.lastCardIn, JSON.stringify(fit));
   check('pause button labelled in words', (await page.textContent('#btn-pause')).includes('Pause'));
   check('mute button labelled in words', /Sound|Muted/.test(await page.textContent('#btn-mute')));
   check('accessibility toggles present',
@@ -32,6 +44,11 @@ try {
     check(`order ${i + 1} starts in play`, await page.evaluate(() => window.__bakery.screen) === 'play');
     check(`order ${i + 1} ticket lists loaves`,
       await page.locator('#ticket-list li').count() === LEVELS[i].target.length);
+    if (i === 6 || i === 9 || i === 11) {
+      check(`order ${i + 1} district`, await page.evaluate(() => window.__bakery.district) === (i < 9 ? 1 : 2));
+      await page.waitForTimeout(500);
+      await game.shot(path.join(SHOTS, `order${i + 1}-active-1280x720.png`));
+    }
     if (i === 0) {
       // named denial: flipping the top loaf alone
       await page.evaluate(() => window.__bakery.flip(window.__bakery.stack.length - 1));
@@ -50,6 +67,7 @@ try {
       await page.evaluate(() => window.__bakery.served && window.__bakery.flips === window.__bakery.par));
     await page.waitForTimeout(900);
     check(`order ${i + 1} served card shows`, await page.locator('#served').isVisible());
+    if (i === 6 || i === 8 || i === 9) await game.shot(path.join(SHOTS, `order${i + 1}-1280x720.png`));
     if (i === LEVELS.length - 1) await game.shot(path.join(SHOTS, 'served-1280x720.png'));
   }
 

@@ -1,9 +1,9 @@
-// The Dawn Bakery v0.2.0 — smoke tests for the pure sim: flip
+// The Dawn Bakery v0.3.0 — smoke tests for the pure sim: flip
 // rules, named denials, solver pars, depth-system binding seeds.
 import {
   VERSION, LOAVES, LEVELS, budgetFor, flipStack, isServed, solve,
   createRun, applyFlip, undo, rankFor, scoreFor, coinsFor,
-  PROOF_LIMIT, GLAZE_COST, PEEL_COST, ovenFlips,
+  PROOF_LIMIT, GLAZE_COST, PEEL_COST, ovenFlips, DISTRICTS, districtFor,
 } from '../physics.js';
 
 let passed = 0, failed = 0;
@@ -12,9 +12,9 @@ const check = (name, cond, extra) => {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 };
 
-check('version 0.2.0', VERSION === '0.2.0');
-check('seven loaf types', LOAVES.length === 7);
-check('six orders', LEVELS.length === 6);
+check('version 0.3.0', VERSION === '0.3.0');
+check('nine loaf types', LOAVES.length === 9);
+check('twelve orders', LEVELS.length === 12);
 check('flip reverses above peel', flipStack([0, 1, 2, 3], 1).join() === '0,3,2,1');
 check('flip whole stack', flipStack([0, 1, 2, 3], 0).join() === '3,2,1,0');
 check('served check', isServed([0, 1], [0, 1]) && !isServed([1, 0], [0, 1]));
@@ -63,6 +63,20 @@ for (const i of [3, 4, 5]) {
   check(`order ${i + 1} stack is a permutation of target`,
     [...LEVELS[i].stack].sort().join() === [...types].sort().join());
 }
+// three mornings: districts partition the twelve orders, loaf sets shift
+check('three districts cover 12 orders',
+  DISTRICTS.length === 3 && DISTRICTS[0].first === 0 && DISTRICTS[2].last === 11
+  && districtFor(0) === 0 && districtFor(6) === 1 && districtFor(9) === 2 && districtFor(11) === 2);
+check('market orders carry marigold, no anise yet',
+  LEVELS.slice(6, 9).every((l) => l.target.includes(7) && !l.target.includes(8)));
+check('festival orders carry anise',
+  LEVELS.slice(9, 12).every((l) => l.target.includes(8)));
+check('village orders carry neither new loaf',
+  LEVELS.slice(0, 6).every((l) => !l.target.includes(7) && !l.target.includes(8)));
+check('orders 7-12 stack is a permutation of target',
+  LEVELS.slice(6).every((l) => [...l.stack].sort().join() === [...l.target].sort().join()));
+check('sawtooth pars market 5/7/4 festival 6/7/8',
+  LEVELS.slice(6).map((l) => l.par).join() === '5,7,4,6,7,8');
 check('orders 1-3 all distinct types',
   LEVELS.slice(0, 3).every((l) => new Set(l.target).size === l.target.length));
 check('rank S at par', rankFor(LEVELS[0], LEVELS[0].par) === 'S');
