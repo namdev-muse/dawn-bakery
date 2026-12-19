@@ -1,9 +1,9 @@
-// The Dawn Bakery v0.2.0 — pure deterministic simulation.
+// The Dawn Bakery v0.3.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random: flip rules, named denials,
 // the exact BFS solver, and the three depth systems (proofing,
 // glaze economy, oven schedule) defined and unit-tested here,
 // sealed in the UI until they bind (M4).
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 export const LOAVES = [
   { id: 0, name: 'Wheat', crust: '#d9a45b', dark: '#a9762f', score: 'slash' },
@@ -13,7 +13,20 @@ export const LOAVES = [
   { id: 4, name: 'Charcoal', crust: '#4a3a34', dark: '#2c211c', score: 'rings' },
   { id: 5, name: 'Poppy', crust: '#e3c188', dark: '#b08a4a', score: 'poppy' },
   { id: 6, name: 'Honey Oat', crust: '#dcb877', dark: '#a87f3a', score: 'oats' },
+  { id: 7, name: 'Marigold', crust: '#e09a3a', dark: '#a86a1e', score: 'petals' },
+  { id: 8, name: 'Anise', crust: '#c9a0b0', dark: '#8f6276', score: 'star' },
 ];
+
+// Three mornings: the village lane, market morning, festival dawn.
+// Window light, props and loaf sets shift by district (game.js).
+export const DISTRICTS = [
+  { name: 'Village Dawn', first: 0, last: 5 },
+  { name: 'Market Morning', first: 6, last: 8 },
+  { name: 'Festival Dawn', first: 9, last: 11 },
+];
+export function districtFor(levelIndex) {
+  return DISTRICTS.findIndex((d) => levelIndex >= d.first && levelIndex <= d.last);
+}
 
 // stack / target are bottom-to-top arrays of loaf type ids.
 // Pars are certified by solve() in the test suite, never by formula.
@@ -47,6 +60,36 @@ export const LEVELS = [
     name: 'A Poppy Crown', customer: 'Mrs. Bellweather',
     stack: [5, 3, 5, 0, 3, 2], target: [3, 3, 0, 2, 5, 5], par: 5,
     hint: 'Brioche twins below, poppy twins above — settle one pair, then flip only above it.',
+  },
+  {
+    name: 'The Market Stall', customer: 'Priya the Stallholder',
+    stack: [7, 0, 2, 6, 3, 5, 1], target: [0, 2, 7, 1, 3, 6, 5], par: 5,
+    hint: 'Market morning, and a new loaf: marigold, orange as the stall awnings. It sits third from the bottom.',
+  },
+  {
+    name: 'Marigolds for the Square', customer: 'Marta the Flower Seller',
+    stack: [2, 3, 7, 7, 1, 0, 0], target: [7, 0, 7, 0, 2, 1, 3], par: 7,
+    hint: 'Marigold and wheat alternate up the stack — build the alternation from the bottom.',
+  },
+  {
+    name: 'A Quiet Stall', customer: 'The Basket Weaver',
+    stack: [0, 6, 3, 2, 7, 5], target: [2, 7, 0, 5, 3, 6], par: 4,
+    hint: 'Six loaves and a slow hour before the rush. The marigold rests second from the bottom.',
+  },
+  {
+    name: 'Festival Eve', customer: 'The Lantern Maker',
+    stack: [3, 1, 5, 8, 6, 7, 0], target: [3, 8, 0, 5, 7, 1, 6], par: 6,
+    hint: 'Festival dawn brings the anise loaf, pale mauve with a star score. The brioche is already home — park it.',
+  },
+  {
+    name: 'The Bunting Order', customer: 'The Dance Troupe',
+    stack: [8, 8, 7, 0, 3, 3, 5], target: [3, 8, 3, 8, 0, 7, 5], par: 7,
+    hint: 'Brioche and anise alternate like bunting flags — settle the bottom pair, then flip above it.',
+  },
+  {
+    name: 'The Festival Bell', customer: 'Mayor Corin',
+    stack: [8, 5, 7, 2, 0, 1, 3], target: [1, 7, 3, 8, 0, 5, 2], par: 8,
+    hint: 'Every loaf in the bakery on one ticket, and the bell rings at dawn. Work from the bottom up.',
   },
 ];
 

@@ -1,9 +1,9 @@
-// The Dawn Bakery v0.2.0 — 2D stack-flipping bakery puzzle.
+// The Dawn Bakery v0.3.0 — 2D stack-flipping bakery puzzle.
 // Vanilla Canvas 2D, no build step. Sim rules live in physics.js.
 import {
-  VERSION, LOAVES, LEVELS, budgetFor, createRun, applyFlip, undo,
+  VERSION, LOAVES, LEVELS, DISTRICTS, districtFor, budgetFor, createRun, applyFlip, undo,
   rankFor, scoreFor, coinsFor,
-} from './physics.js?v=0.2.0';
+} from './physics.js?v=0.3.0';
 
 const canvas = document.getElementById('scene');
 const ctx = canvas.getContext('2d');
@@ -196,6 +196,26 @@ function drawLoaf(loaf, p, opts = {}) {
       ctx.beginPath(); ctx.arc(i * w * 0.26, -h * 0.34, 11 * s, 0, Math.PI * 2);
       ctx.stroke();
     }
+  } else if (def.score === 'petals') {
+    ctx.strokeStyle = 'rgba(255,226,170,.9)';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.ellipse(i * w * 0.17, -h * 0.34, 12 * s, 6 * s, i * 0.35, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (def.score === 'star') {
+    ctx.strokeStyle = 'rgba(90,52,66,.85)';
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * (Math.PI * 4 / 5);
+      const px = Math.cos(a) * 17 * s, py = -h * 0.34 + Math.sin(a) * 13 * s;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = 'rgba(90,52,66,.8)';
+    for (const [dx, dy] of seededDots(loaf.uid * 5 + 11, 14, w, h)) {
+      ctx.beginPath(); ctx.arc(dx, dy - h * 0.14, 2 * s, 0, Math.PI * 2); ctx.fill();
+    }
   } else if (def.score === 'rings') {
     ctx.strokeStyle = 'rgba(232,201,160,.75)';
     for (let i = -1; i <= 1; i++) {
@@ -216,24 +236,42 @@ function drawLoaf(loaf, p, opts = {}) {
   }
 }
 
+function activeDistrict() {
+  // Menu previews the morning the player is up to; play shows its own.
+  const idx = screen === 'menu'
+    ? Math.min(Math.max(0, save.unlocked - 1), LEVELS.length - 1)
+    : levelIndex;
+  return districtFor(idx);
+}
 function drawScene(now) {
   const { w, h, s } = view();
-  // wall
+  const district = activeDistrict();
+  // wall (market morning warms it, festival dawn roses it)
   const wall = ctx.createLinearGradient(0, 0, 0, h);
-  wall.addColorStop(0, '#3a2430'); wall.addColorStop(0.62, '#4a2e2c'); wall.addColorStop(1, '#33201f');
+  const wallCols = [
+    ['#3a2430', '#4a2e2c', '#33201f'],
+    ['#42302a', '#54362a', '#38241f'],
+    ['#462838', '#55303a', '#38222a'],
+  ][district];
+  wall.addColorStop(0, wallCols[0]); wall.addColorStop(0.62, wallCols[1]); wall.addColorStop(1, wallCols[2]);
   ctx.fillStyle = wall; ctx.fillRect(0, 0, w, h);
   // dawn window (lightens as orders are served)
   const servedCount = Object.keys(save.best).length;
   const dawn = Math.min(1, servedCount / LEVELS.length);
   const wx = w * 0.045, wy = h * 0.07, ww = 210 * s, wh = 250 * s;
   const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
-  sky.addColorStop(0, dawn > 0.5 ? '#7a6aa8' : '#2e2a55');
-  sky.addColorStop(0.65, dawn > 0.5 ? '#e08a5e' : '#8a4a5e');
-  sky.addColorStop(1, '#e8a34c');
+  const skyCols = [
+    [dawn > 0.5 ? '#7a6aa8' : '#2e2a55', dawn > 0.5 ? '#e08a5e' : '#8a4a5e', '#e8a34c'],
+    ['#8a7ab0', '#e89a62', '#f2bc62'],
+    ['#a87aa8', '#f09a72', '#ffc46a'],
+  ][district];
+  sky.addColorStop(0, skyCols[0]);
+  sky.addColorStop(0.65, skyCols[1]);
+  sky.addColorStop(1, skyCols[2]);
   ctx.fillStyle = sky; rr(wx, wy, ww, wh, 90 * s); ctx.fill();
   ctx.save(); rr(wx, wy, ww, wh, 90 * s); ctx.clip();
   ctx.fillStyle = 'rgba(255,230,180,.9)';
-  ctx.beginPath(); ctx.arc(wx + ww * 0.68, wy + wh * (0.86 - dawn * 0.4), 24 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(wx + ww * 0.68, wy + wh * (0.86 - dawn * 0.4 - district * 0.14), 24 * s, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#241820';
   ctx.beginPath();
   ctx.moveTo(wx, wy + wh);
@@ -281,6 +319,72 @@ function drawScene(now) {
   }
   ctx.fillStyle = '#2e1a14';
   rr(ox - 105 * s, oy + oh * 0.82, 210 * s, 16 * s, 5 * s); ctx.fill();
+
+  // district props: market awning + crates, festival bunting + lanterns
+  if (district === 1) {
+    // striped stall awning over the window
+    ctx.save();
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 ? '#f3e2c2' : '#b4563a';
+      const ax = wx - 14 * s + i * (ww + 28 * s) / 6;
+      ctx.beginPath();
+      ctx.moveTo(ax, wy - 34 * s); ctx.lineTo(ax + (ww + 28 * s) / 6, wy - 34 * s);
+      ctx.lineTo(ax + (ww + 28 * s) / 6 - 6 * s, wy + 2 * s); ctx.lineTo(ax - 6 * s, wy + 2 * s);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(ax + (ww + 28 * s) / 12 - 3 * s, wy + 2 * s, (ww + 28 * s) / 12, 0, Math.PI); ctx.fill();
+    }
+    ctx.restore();
+    // market crates of marigolds, stacked clear of the flour sacks
+    for (let c = 0; c < 2; c++) {
+      const cx2 = w * 0.235, cy2 = h * 0.80 - c * 42 * s;
+      ctx.fillStyle = '#8a6242'; rr(cx2 - 44 * s, cy2 - 40 * s, 88 * s, 40 * s, 4 * s); ctx.fill();
+      ctx.strokeStyle = 'rgba(50,30,16,.6)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx2 - 44 * s, cy2 - 20 * s); ctx.lineTo(cx2 + 44 * s, cy2 - 20 * s); ctx.stroke();
+      for (let i = 0; i < (c === 1 ? 7 : 0); i++) {
+        const fx = cx2 - 32 * s + i * 11 * s, fy = cy2 - 44 * s - (i % 2) * 7 * s;
+        ctx.fillStyle = i % 2 ? '#e09a3a' : '#c96f3a';
+        ctx.beginPath(); ctx.arc(fx, fy, 7 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7a5a1e';
+        ctx.beginPath(); ctx.arc(fx, fy, 2.6 * s, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else if (district === 2) {
+    // bunting garlands across the top of the bakery
+    const flagCols = ['#c96f3a', '#e8b64c', '#8a9a6a', '#c9a0b0', '#b4563a'];
+    for (let g = 0; g < 2; g++) {
+      const y0 = h * (0.035 + g * 0.055), sag = 44 * s;
+      ctx.strokeStyle = 'rgba(243,230,207,.55)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(w * 0.02, y0);
+      ctx.quadraticCurveTo(w * 0.5, y0 + sag * 2, w * 0.98, y0); ctx.stroke();
+      for (let i = 0; i < 15; i++) {
+        const t = (i + 0.5) / 15;
+        const fx = w * (0.02 + 0.96 * t);
+        const fy = y0 + sag * 2 * 2 * t * (1 - t);
+        const sway = save.flash ? 0 : Math.sin(now / 700 + i * 1.3 + g) * 2.4 * s;
+        ctx.fillStyle = flagCols[(i + g * 2) % flagCols.length];
+        ctx.beginPath();
+        ctx.moveTo(fx - 13 * s, fy); ctx.lineTo(fx + 13 * s, fy);
+        ctx.lineTo(fx + sway, fy + 30 * s); ctx.closePath(); ctx.fill();
+      }
+    }
+    // paper lanterns flanking the oven
+    for (const lx2 of [w * 0.70, w * 0.965]) {
+      const ly = h * 0.20 + (save.flash ? 0 : Math.sin(now / 900 + lx2) * 3 * s);
+      ctx.strokeStyle = '#241820'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(lx2, 0); ctx.lineTo(lx2, ly - 30 * s); ctx.stroke();
+      const lg = ctx.createRadialGradient(lx2, ly, 2, lx2, ly, 52 * s);
+      lg.addColorStop(0, 'rgba(255,214,140,.5)'); lg.addColorStop(1, 'rgba(255,214,140,0)');
+      ctx.fillStyle = lg; ctx.fillRect(lx2 - 52 * s, ly - 52 * s, 104 * s, 104 * s);
+      ctx.fillStyle = '#e8a34c';
+      ctx.beginPath(); ctx.ellipse(lx2, ly, 26 * s, 31 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(140,74,34,.65)'; ctx.lineWidth = 1.6;
+      for (const k of [-0.55, 0, 0.55]) {
+        ctx.beginPath(); ctx.ellipse(lx2, ly, Math.max(3, 26 * Math.abs(k)) * s, 31 * s, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = '#8c4a22'; ctx.fillRect(lx2 - 9 * s, ly - 36 * s, 18 * s, 6 * s);
+      ctx.fillRect(lx2 - 9 * s, ly + 30 * s, 18 * s, 6 * s);
+    }
+  }
 
   // shelves with jars, top centre-right
   ctx.fillStyle = '#54382a';
@@ -450,7 +554,7 @@ function burst(x, y, col, count = 22, speed = 130) {
 function refreshHUD() {
   if (!run) return;
   const level = LEVELS[levelIndex];
-  $('hud-title').textContent = `Order ${levelIndex + 1} — ${level.name}`;
+  $('hud-title').textContent = `Order ${levelIndex + 1} — ${level.name} · ${DISTRICTS[districtFor(levelIndex)].name}`;
   $('hud-flips').textContent =
     `${run.flips} flip${run.flips === 1 ? '' : 's'} · par ${level.par} · budget ${run.budget}`;
   $('hud-coins').textContent = `🪙 ${save.coins}`;
@@ -477,12 +581,19 @@ function refreshMenu() {
   const cards = $('menu-cards');
   cards.innerHTML = '';
   LEVELS.forEach((level, i) => {
+    const d = districtFor(i);
+    if (DISTRICTS[d].first === i) {
+      const head = document.createElement('div');
+      head.className = 'district-head';
+      head.textContent = `— ${DISTRICTS[d].name} —`;
+      cards.append(head);
+    }
     const btn = document.createElement('button');
     btn.className = 'card';
     const locked = i >= save.unlocked && params.get('unlock') !== '1';
     btn.disabled = locked;
     const best = save.best[i];
-    btn.innerHTML = `<b>${i + 1}. ${locked ? 'Ticket pinned shut' : level.name}</b>`
+    btn.innerHTML = `<b>${i + 1}. ${locked ? 'Pinned shut' : level.name}</b>`
       + `<small>${locked ? 'serve the previous order first' : `par ${level.par} flips · ${level.stack.length} loaves`}</small>`
       + (best ? `<span class="stamp">${best.rank}</span>` : '');
     btn.addEventListener('click', () => { ensureAudio(); startLevel(i); });
@@ -706,6 +817,7 @@ window.__bakery = {
   get stack() { return run ? run.stack.map((l) => l.type) : []; },
   get target() { return LEVELS[levelIndex].target.slice(); },
   get par() { return LEVELS[levelIndex].par; },
+  get district() { return districtFor(levelIndex); },
   get budget() { return run ? run.budget : budgetFor(LEVELS[levelIndex]); },
   get coins() { return save.coins; },
   get animating() { return !!anim; },

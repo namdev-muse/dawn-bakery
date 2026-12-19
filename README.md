@@ -30,7 +30,7 @@ ticket — bottom to top — before the dawn bell.
   oven door opens on a telegraphed flip and the heat proofs the
   top loaf).
 
-## Orders (v0.2.0)
+## Orders (v0.3.0) — three mornings
 
 1. **First Light** — Widow Hart, six loaves (par 5).
 2. **The Miller's Order** — Old Tomas, seven loaves (par 7).
@@ -43,6 +43,25 @@ ticket — bottom to top — before the dawn bell.
    together at the bottom (par 6).
 6. **A Poppy Crown** — Mrs. Bellweather, brioche twins below and
    poppy twins above (par 5).
+
+*Market Morning* — the awning goes up, crates of marigolds by the
+bench, and a new loaf joins the ticket: marigold, orange with petal
+scoring.
+
+7. **The Market Stall** — Priya the Stallholder (par 5).
+8. **Marigolds for the Square** — Marta the Flower Seller;
+   marigold and wheat alternate up the stack (par 7).
+9. **A Quiet Stall** — the Basket Weaver, six loaves and a slow
+   hour (par 4).
+
+*Festival Dawn* — bunting over the bakery, paper lanterns by the
+oven, and the pale mauve anise loaf with its star score.
+
+10. **Festival Eve** — the Lantern Maker (par 6).
+11. **The Bunting Order** — the Dance Troupe; brioche and anise
+    alternate like flags (par 7).
+12. **The Festival Bell** — Mayor Corin; every loaf in the bakery
+    on one ticket (par 8).
 
 Pars are certified by an exact BFS solver in the test suite, never
 by formula. Random-flip (0/500 seeded), always-bottom and

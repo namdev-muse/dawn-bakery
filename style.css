@@ -1,4 +1,4 @@
-/* The Dawn Bakery v0.2.0 — pinned-ticket / chalkboard / wax-seal UI kit.
+/* The Dawn Bakery v0.3.0 — pinned-ticket / chalkboard / wax-seal UI kit.
    Plum-brown shadows, oven amber, flour cream, sage, brick. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
@@ -93,36 +93,42 @@ button:focus-visible, input:focus-visible { outline: 2px solid #e8a34c; outline-
   background: linear-gradient(160deg, rgba(45,32,38,.96), rgba(36,24,30,.96));
   border: 3px solid #6b4a3a; border-radius: 8px;
   box-shadow: 0 18px 50px rgba(0,0,0,.65), inset 0 0 60px rgba(0,0,0,.35);
-  padding: 30px 36px 24px; text-align: center;
+  padding: 20px 32px 16px; text-align: center;
 }
 .menu-kicker { letter-spacing: .32em; font-size: 12px; color: #d9a45b; }
 #menu-board h1 {
-  font-size: 54px; line-height: 1.05; font-variant: small-caps;
+  font-size: 44px; line-height: 1.05; font-variant: small-caps;
   color: #f6e8c8; margin: 8px 0 4px; text-shadow: 0 3px 0 rgba(0,0,0,.35);
 }
 #menu-board h1 span { color: #e8a34c; }
-.menu-blurb { font-size: 15.5px; line-height: 1.55; color: #e5d3ae; margin: 10px 0 18px; }
+.menu-blurb { font-size: 14px; line-height: 1.45; color: #e5d3ae; margin: 7px 0 12px; }
 #btn-start {
   background: linear-gradient(#c96f3a, #a8542a); color: #fff3dd;
   border: 2px solid #e8a34c; border-bottom-width: 4px; border-radius: 7px;
-  font-size: 19px; font-variant: small-caps; letter-spacing: .05em;
-  padding: 11px 34px; transition: transform .12s, filter .12s;
+  font-size: 18px; font-variant: small-caps; letter-spacing: .05em;
+  padding: 9px 32px; transition: transform .12s, filter .12s;
 }
 #btn-start:hover { filter: brightness(1.12); transform: translateY(-1px); }
 #btn-start:active { transform: translateY(1px); }
 #menu-cards {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 20px 0 6px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 13px 0 4px;
 }
+.district-head {
+  grid-column: 1 / -1; font-variant: small-caps; letter-spacing: .18em;
+  font-size: 13px; color: #d9a45b; margin-top: 5px;
+  border-top: 1px dashed rgba(217,164,91,.4); padding-top: 6px;
+}
+.district-head:first-child { border-top: none; margin-top: 0; padding-top: 0; }
 .card {
   background: linear-gradient(#f7ecd2, #ecd9b4); color: #4a3120;
-  border: 1px solid #b08a4a; border-radius: 4px; padding: 10px 8px 8px;
+  border: 1px solid #b08a4a; border-radius: 4px; padding: 7px 8px 6px;
   text-align: left; position: relative; transform: rotate(-.6deg);
   transition: transform .14s, box-shadow .14s;
 }
 .card:nth-child(even) { transform: rotate(.7deg); }
 .card:hover:not(:disabled) { transform: rotate(0) translateY(-3px); box-shadow: 0 8px 18px rgba(0,0,0,.45); }
 .card:disabled { opacity: .5; cursor: default; }
-.card b { display: block; font-size: 14.5px; font-variant: small-caps; }
+.card b { display: block; font-size: 13.5px; font-variant: small-caps; }
 .card small { font-size: 12px; color: #7a5a38; }
 .card .stamp {
   position: absolute; top: 5px; right: 6px; width: 24px; height: 24px;
@@ -134,7 +140,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #e8a34c; outline-
 #menu-foot { font-style: italic; font-size: 13.5px; color: #c9ab7c; margin-top: 8px; }
 #menu-settings {
   display: flex; gap: 18px; justify-content: center; flex-wrap: wrap;
-  margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(217,164,91,.4);
+  margin-top: 9px; padding-top: 9px; border-top: 1px dashed rgba(217,164,91,.4);
   font-size: 13.5px; color: #e5d3ae;
 }
 #menu-settings input[type="range"] { width: 90px; vertical-align: middle; accent-color: #e8a34c; }
