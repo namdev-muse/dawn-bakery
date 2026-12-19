@@ -1,5 +1,25 @@
 # The Dawn Bakery — devlog
 
+## v0.4.0 — The systems bind (M4, depth)
+
+Proofing, the glaze economy and the oven schedule stop being
+sealed chips and start deciding orders. From order 4 the board
+loaf proofs with every flip — pips on the crust, fissures at the
+limit, a fourth proof cracks the loaf and restarts the order
+free. Coins spend on the ticket: a sesame glaze (🪙3, click the
+loaf) that never cracks, a second peel (🪙4) that spares one
+flip its proof, both persistent across restarts of that order.
+The oven door opens on telegraphed flips (order 7 flip 4, order
+9 flip 3, order 12 flips 4 and 9) — the door cracks open the
+flip before, then heat proofs the top loaf. Pars re-certified
+as fewest flips serving *without cracking* (bounded BFS):
+village 5/7/5/4/6/6, market 7/8/4, festival 7/8/9. The
+proof-blind solver line cracks on orders 5–8 and 10–12;
+purchases cut par back (order 7 glaze 7→5, order 12 either
+purchase 9→8). Orders 6 and 10 were restacked so the bound par
+and the 0/500 random-bot gate both hold. Random, always-bottom
+and always-second bots still fail all twelve.
+
 ## v0.3.0 — Three mornings (M3, twelve orders)
 
 The order book grows to twelve across three mornings. Village Dawn
