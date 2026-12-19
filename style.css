@@ -1,4 +1,4 @@
-/* The Dawn Bakery v0.4.0 — pinned-ticket / chalkboard / wax-seal UI kit.
+/* The Dawn Bakery v0.5.0 — pinned-ticket / chalkboard / wax-seal UI kit.
    Plum-brown shadows, oven amber, flour cream, sage, brick. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
@@ -88,7 +88,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #e8a34c; outline-
 
 /* ---------- Toast ---------- */
 #toast {
-  position: fixed; top: 116px; left: 50%; transform: translate(-50%, -8px);
+  position: fixed; top: 158px; left: 50%; transform: translate(-50%, -8px);
   z-index: 8; background: rgba(46,29,24,.94); color: #f6e3bc;
   border: 1px solid #c98f4e; border-radius: 5px; padding: 8px 18px;
   font-size: 15.5px; opacity: 0; pointer-events: none;
@@ -213,3 +213,58 @@ button:focus-visible, input:focus-visible { outline: 2px solid #e8a34c; outline-
 }
 
 [hidden] { display: none !important; }
+
+/* ---------- M5 PEAK presentation ---------- */
+#hud-pips { display: inline-flex; gap: 4px; align-items: center; }
+#hud-pips .pip {
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 1.5px solid rgba(232,207,160,.55); background: transparent;
+}
+#hud-pips .pip.used { background: #e8a34c; border-color: #e8a34c; }
+#hud-pips .pip.over { background: #c14e3e; border-color: #c14e3e; }
+#hud-pips .pip.par { box-shadow: 0 0 0 2px rgba(246,232,200,.65); }
+
+@keyframes board-in {
+  from { opacity: 0; transform: translateY(26px) rotate(-.4deg); }
+  to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+#menu-board { animation: board-in .55s cubic-bezier(.2,.9,.3,1.15); }
+#menu-board h1 { text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 34px rgba(232,163,76,.28); }
+#btn-start { position: relative; overflow: hidden; }
+#btn-start::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -70%; width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255,240,210,.5), transparent);
+  transform: skewX(-18deg); transition: left .45s ease;
+}
+#btn-start:hover::after { left: 125%; }
+.card::before {
+  content: ''; position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
+  width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e8c98a, #9a6b2e);
+  box-shadow: 0 2px 3px rgba(0,0,0,.4);
+}
+#ticket { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), 96% 100%, 88% calc(100% - 5px), 78% 100%, 68% calc(100% - 5px), 58% 100%, 48% calc(100% - 5px), 38% 100%, 28% calc(100% - 5px), 18% 100%, 9% calc(100% - 5px), 0 100%); }
+
+@keyframes seal-stamp {
+  0% { transform: rotate(-16deg) scale(2.3); opacity: 0; }
+  55% { transform: rotate(-7deg) scale(.92); opacity: 1; }
+  75% { transform: rotate(-7deg) scale(1.06); }
+  100% { transform: rotate(-7deg) scale(1); opacity: 1; }
+}
+#served:not([hidden]) #served-seal { animation: seal-stamp .5s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes card-in {
+  from { opacity: 0; transform: rotate(-2.4deg) translateY(18px); }
+  to { opacity: 1; transform: rotate(-.8deg) translateY(0); }
+}
+#served:not([hidden]) #served-card { animation: card-in .4s ease-out; }
+
+@media (max-aspect-ratio: 1/1) {
+  #menu { justify-content: center; padding-left: 0; }
+  #menu-board { width: min(560px, 94vw); }
+  #hud { gap: 10px; padding: 7px 12px; top: 10px; }
+  #hud-title { font-size: 16px; }
+  #toast { top: 148px; }
+  #ticket { top: auto; bottom: 56px; left: 12px; width: 200px; padding: 15px 14px 12px; }
+  #ticket-hint { display: none; }
+  #controls-bar { font-size: 12px; padding: 5px 12px; }
+}

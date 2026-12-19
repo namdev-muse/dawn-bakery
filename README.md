@@ -9,6 +9,7 @@ ticket — bottom to top — before the dawn bell.
 
 ![Chalkboard menu over the pre-dawn bakery](docs/screenshots/menu-1280x720.png)
 ![Flipping the stack to match Widow Hart's ticket](docs/screenshots/gameplay-1280x720.png)
+![The Festival Bell, order 12, oven schedule on the ticket](docs/screenshots/order12-1280x720.png)
 
 ## How to play
 
@@ -34,7 +35,7 @@ ticket — bottom to top — before the dawn bell.
   on a telegraphed flip (orders 7, 9 and 12) and the heat proofs
   the top loaf — mind which loaf is up there when it fires.
 
-## Orders (v0.4.0) — three mornings, systems bound
+## Orders (v0.5.0) — three mornings, systems bound
 
 1. **First Light** — Widow Hart, six loaves (par 5).
 2. **The Miller's Order** — Old Tomas, seven loaves (par 7).

@@ -1,10 +1,10 @@
-// The Dawn Bakery v0.4.0 — pure deterministic simulation.
+// The Dawn Bakery v0.5.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random: flip rules, named denials,
 // the exact BFS solver, and the three depth systems (proofing,
 // glaze economy, oven schedule) defined and unit-tested here,
 // bound live from order 4 (M4): pars below are the fewest flips
 // that serve WITHOUT cracking, certified by solveBound().
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 export const LOAVES = [
   { id: 0, name: 'Wheat', crust: '#d9a45b', dark: '#a9762f', score: 'slash' },

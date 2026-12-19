@@ -6,14 +6,14 @@
 <title>The Dawn Bakery — a stack-flipping bakery puzzle</title>
 <meta name="description" content="The morning orders come in as tickets and the loaves come off the peel in the wrong order. Flip the stack until it matches the ticket, before the dawn bell.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=0.4.0">
+<link rel="stylesheet" href="style.css?v=0.5.0">
 </head>
 <body>
 <canvas id="scene"></canvas>
 
 <header id="hud" hidden>
   <div id="hud-title">Order 1 — First Light</div>
-  <div id="hud-stats"><span id="hud-flips">0 flips · par 5</span><span id="hud-coins">🪙 0</span></div>
+  <div id="hud-stats"><span id="hud-flips">0 flips · par 5</span><span id="hud-pips" aria-hidden="true"></span><span id="hud-coins">🪙 0</span></div>
   <div id="hud-buttons">
     <button id="btn-undo" title="Undo one flip (U)">↩ Undo</button>
     <button id="btn-restart" title="Restart the order (Backspace)">Restart</button>
@@ -75,6 +75,6 @@
 
 <footer id="controls-bar" hidden>Click a loaf to flip from there · ↑↓ choose · Space flips · U undo · G glaze · Backspace restart · P pause · M mute</footer>
 
-<script type="module" src="game.js?v=0.4.0"></script>
+<script type="module" src="game.js?v=0.5.0"></script>
 </body>
 </html>
