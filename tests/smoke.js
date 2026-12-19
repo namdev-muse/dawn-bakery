@@ -1,4 +1,4 @@
-// The Dawn Bakery v0.1.0 — smoke tests for the pure sim: flip
+// The Dawn Bakery v0.2.0 — smoke tests for the pure sim: flip
 // rules, named denials, solver pars, depth-system binding seeds.
 import {
   VERSION, LOAVES, LEVELS, budgetFor, flipStack, isServed, solve,
@@ -12,9 +12,9 @@ const check = (name, cond, extra) => {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 };
 
-check('version 0.1.0', VERSION === '0.1.0');
+check('version 0.2.0', VERSION === '0.2.0');
 check('seven loaf types', LOAVES.length === 7);
-check('three orders', LEVELS.length === 3);
+check('six orders', LEVELS.length === 6);
 check('flip reverses above peel', flipStack([0, 1, 2, 3], 1).join() === '0,3,2,1');
 check('flip whole stack', flipStack([0, 1, 2, 3], 0).join() === '3,2,1,0');
 check('served check', isServed([0, 1], [0, 1]) && !isServed([1, 0], [0, 1]));
@@ -56,6 +56,15 @@ for (const [i, level] of LEVELS.entries()) {
   check('undo empty named', !undo(run).ok);
 }
 
+// orders 4-6 carry duplicate loaf types (twins are interchangeable)
+for (const i of [3, 4, 5]) {
+  const types = LEVELS[i].target;
+  check(`order ${i + 1} has duplicate types`, new Set(types).size < types.length);
+  check(`order ${i + 1} stack is a permutation of target`,
+    [...LEVELS[i].stack].sort().join() === [...types].sort().join());
+}
+check('orders 1-3 all distinct types',
+  LEVELS.slice(0, 3).every((l) => new Set(l.target).size === l.target.length));
 check('rank S at par', rankFor(LEVELS[0], LEVELS[0].par) === 'S');
 check('rank A at par+1', rankFor(LEVELS[0], LEVELS[0].par + 1) === 'A');
 check('rank B beyond', rankFor(LEVELS[0], LEVELS[0].par + 3) === 'B');
