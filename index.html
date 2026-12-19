@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dawn Bakery — a stack-flipping bakery puzzle</title>
+<meta name="description" content="The morning orders come in as tickets and the loaves come off the peel in the wrong order. Flip the stack until it matches the ticket, before the dawn bell.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<header id="hud" hidden>
+  <div id="hud-title">Order 1 — First Light</div>
+  <div id="hud-stats"><span id="hud-flips">0 flips · par 5</span><span id="hud-coins">🪙 0</span></div>
+  <div id="hud-buttons">
+    <button id="btn-undo" title="Undo one flip (U)">↩ Undo</button>
+    <button id="btn-restart" title="Restart the order (Backspace)">Restart</button>
+    <button id="btn-mute" title="Mute (M)">♪</button>
+    <button id="btn-pause" title="Pause (P)">❚❚</button>
+    <button id="btn-menu">Tickets</button>
+  </div>
+</header>
+
+<aside id="ticket" hidden>
+  <div class="ticket-pin"></div>
+  <h2 id="ticket-customer">Widow Hart</h2>
+  <p class="ticket-sub">wants, bottom to top:</p>
+  <ol id="ticket-list"></ol>
+  <p id="ticket-hint"></p>
+  <div id="ticket-chips">
+    <span class="chip sealed" title="Sealed until later orders">Proofing ?</span>
+    <span class="chip sealed" title="Sealed until later orders">Glaze ?</span>
+    <span class="chip sealed" title="Sealed until later orders">Oven ?</span>
+  </div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<section id="menu">
+  <div id="menu-board">
+    <p class="menu-kicker">✦ &nbsp;BAKED BEFORE THE BELL&nbsp; ✦</p>
+    <h1>The Dawn <span>Bakery</span></h1>
+    <p class="menu-blurb">The orders come in as tickets and the loaves come off the
+      peel in the wrong order. Slide the peel under a loaf, flip everything above
+      it, and match the ticket — bottom to top — before the dawn bell.</p>
+    <button id="btn-start">Open the bakery</button>
+    <div id="menu-cards"></div>
+    <p id="menu-foot">No order served yet. The oven is lit and waiting.</p>
+    <div id="menu-settings">
+      <label><input type="checkbox" id="set-shake"> Reduce shake</label>
+      <label><input type="checkbox" id="set-flash"> Reduce flashing</label>
+      <label>Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
+    </div>
+  </div>
+</section>
+
+<section id="served" hidden>
+  <div id="served-card">
+    <div id="served-seal">✦</div>
+    <h2 id="served-title">Order served</h2>
+    <p id="served-line"></p>
+    <div id="served-buttons">
+      <button id="btn-next">Next order</button>
+      <button id="btn-replay">Bake it again</button>
+      <button id="btn-served-menu">Tickets</button>
+    </div>
+  </div>
+</section>
+
+<section id="paused" hidden>
+  <div id="paused-card">
+    <h2>The oven waits</h2>
+    <p>Paused — the loaves keep warm.</p>
+    <button id="btn-resume">Back to the bench</button>
+  </div>
+</section>
+
+<footer id="controls-bar" hidden>Click a loaf to flip from there · ↑↓ choose · Space flips · U undo · Backspace restart · P pause · M mute</footer>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
