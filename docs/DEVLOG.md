@@ -1,5 +1,15 @@
 # The Dawn Bakery — devlog
 
+## v1.0.0 — Release (M6)
+
+The dawn bell rings on the full order book: twelve orders across
+three mornings, proofing, the glaze economy and the oven schedule
+bound into the flip, and the dressed pre-dawn bakery from v0.5.0
+unchanged. Release-only bump — no gameplay, feel or UI changes
+from the playtested v0.5.0 build. Final gate: visual scorecard
+2.7 average, no category below 2, and a final live playthrough
+of the Festival Bell served at par before the v1.0.0 tag.
+
 ## v0.5.0 — The bakery dressed (M5, PEAK presentation)
 
 The pre-dawn bakery gets its authored surfaces: plaster-and-
