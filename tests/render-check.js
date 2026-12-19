@@ -1,4 +1,4 @@
-// The Dawn Bakery v0.5.0 — headless render check: menu over the
+// The Dawn Bakery v1.0.0 — headless render check: menu over the
 // live bakery, solver-line playthroughs of every order via real
 // keyboard input, named denial, undo, size sweep, no console errors.
 import { launchGame, makeChecker } from './browser-harness.js';
@@ -18,7 +18,7 @@ async function waitIdle() {
 
 try {
   await game.goto();
-  check('hook reports v0.5.0', await page.evaluate(() => window.__bakery.version) === '0.5.0');
+  check('hook reports v1.0.0', await page.evaluate(() => window.__bakery.version) === '1.0.0');
   check('menu shows title', (await page.textContent('#menu-board h1')).includes('Dawn'));
   check('menu cards for 12 orders', await page.locator('#menu-cards .card').count() === 12);
   check('menu district headings x3', await page.locator('#menu-cards .district-head').count() === 3);
